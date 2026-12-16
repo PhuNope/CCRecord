@@ -14,14 +14,23 @@
       if (active.has(el)) restore(el);
       return;
     }
-    // The native control renders first, we replace its *presentation* only.
-    // No manual writes to scene/prefab serialization are performed here.
-    try { syncWidget(el, dump, metadata, fromNativeRender); }
-    catch(error) { lastError = 'sync: ' + String(error.stack || error); fallbackCount++; restore(el); }
+    // Replace the presentation without rendering the backing array.
+    try { syncWidget(el, dump, metadata, fromNativeRender); return active.has(el); }
+    catch(error) { lastError = 'sync: ' + String(error.stack || error); fallbackCount++; restore(el); return false; }
   }
   function wrap(original) {
     return function cvhPatchedUiPropRender(...args) {
       renders++;
+      const dump = args[0] || this.dump;
+      // Intercept recognized records before the native renderer constructs the full array.
+      if (!stopped && !this.hasAttribute?.('data-cvh-native-prop') && this.parentNode &&
+          isInsideInspector(this) && extract(dump)) {
+        // Keep the original owner dump available to Scene IPC and Undo code.
+        try {
+          this.dump = dump;
+          if (this.dump === dump && handleRender(this,dump,true)) return;
+        } catch (error) { lastError = 'owner dump: ' + String(error); }
+      }
       const out = original.apply(this,args);
       handleRender(this,args[0] || this.dump, true);
       return out;

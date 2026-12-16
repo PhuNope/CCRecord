@@ -37,7 +37,12 @@ const hook=win.__CCRECORD_INSPECTOR_HOOK__;
 assert.equal(hook.stats().activeRecords,1);
 assert.equal(prop.style.getPropertyValue('display'),'none');
 assert.equal(prop.nextSibling.localName,'section');
-assert.equal(prop.nextSibling.querySelectorAll('ui-prop').length,3); // array and two fields
+assert.equal(prop.nextSibling.querySelectorAll('ui-prop').length,2); // only key and value
+assert.equal(prop.rendered,undefined,'native owner renderer must not run');
+const many={...dump,value:{entries:{...dump.value.entries,value:Array.from({length:128},(_,i)=>({value:{key:key(i),value:value('node-'+i)}}))}}};
+prop.render(many);
+assert.equal(prop.nextSibling.querySelectorAll('ui-prop').length,20,'only ten visible entries');
+assert.equal(prop.rendered,undefined,'large record must bypass native renderer');
 assert.equal(hook.stats().fallbackCount,0);
 // Do not take over another arbitrary class that merely has an 'entries' array.
 const other=new UiProp();inspector.appendChild(other);

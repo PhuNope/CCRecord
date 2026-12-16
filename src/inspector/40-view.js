@@ -23,8 +23,6 @@
     header.appendChild(size);
     const plus = doc.createElement('button'); plus.className='cvh-global-button'; plus.textContent='+';
     plus.title='Add entry'; header.appendChild(plus);
-    const advancedButton = doc.createElement('button'); advancedButton.className='cvh-global-button';
-    advancedButton.textContent='⋯'; advancedButton.title='Native Cocos array editor'; header.appendChild(advancedButton);
     widget.appendChild(header);
     // Warning stays in the property header area, even when rows are collapsed.
     const warning = doc.createElement('div'); warning.className='cvh-global-warning';
@@ -50,25 +48,18 @@
     nextPage.type='button'; nextPage.textContent='Next'; nextPage.title='Next page';
     pager.appendChild(prevPage); pager.appendChild(pageInput);
     pager.appendChild(pageTotal); pager.appendChild(nextPage); body.insertBefore(pager,cols);
-    const advanced = doc.createElement('details'); advanced.className = 'cvh-global-advanced';
-    const summary=doc.createElement('summary'); summary.textContent='Native array editor · fallback / reorder';
-    advanced.appendChild(summary);
-    const native = makeNative(doc, metadata.entries, 'array'); advanced.appendChild(native); body.appendChild(advanced);
     const error = doc.createElement('div'); error.className='cvh-global-error'; error.hidden=true; body.appendChild(error);
     widget.appendChild(body);
     title.addEventListener('click',()=>{
       if (widget.hasAttribute('data-cvh-collapsed')) widget.removeAttribute('data-cvh-collapsed');
       else widget.setAttribute('data-cvh-collapsed','');
     });
-    advancedButton.addEventListener('click',()=>{
-      widget.removeAttribute('data-cvh-collapsed'); advanced.open=!advanced.open;
-    });
     el.parentNode.insertBefore(widget,el.nextSibling);
     const priorDisplay=el.style.getPropertyValue('display');
     const priorPriority=el.style.getPropertyPriority('display');
     el.style.setProperty('display','none','important');
     const record = { el,widget,name,size,rows,pager,prevPage,nextPage,pageInput,pageTotal,page:0,pageStart:-1,
-      native,advanced,error,warning,warningText,metadata,busy:false,
+      error,warning,warningText,metadata,busy:false,
       editQueue:Promise.resolve(), pendingEdits:0, failedEdits:0, persistenceUnverified:false, priorDisplay,priorPriority,rowEls:[],ownWrites:new Map(),duplicateCount:0,validationScheduled:false };
     // Scene IPC is asynchronous. Serialize quick Key/Value edits (including
     // + followed by input) so a second event never races the first set-property.
@@ -120,12 +111,6 @@
       scheduleValidation(record);
     });
     widget.addEventListener('change', (ev) => { ev.stopPropagation?.(); scheduleValidation(record); });
-    native.addEventListener('change-dump', (ev) => {
-      ev.stopPropagation?.();
-      record.error.hidden = true;
-      const changeDump = cloneDump(native.dump);
-      void enqueue('native array edit',()=>handleNativeArrayEdit(record, changeDump));
-    });
     const updateSize=(n)=>enqueue('size change', async()=>{
       error.hidden=true;
       size.disabled=true;
@@ -137,9 +122,6 @@
           if (n > 0 && n > (record.page + 1) * PAGE_SIZE) record.page = Math.ceil(n/PAGE_SIZE)-1;
           syncWidget(record.el,record.el.dump,latest);
         }
-      } catch(err) {
-        advanced.open=true;
-        throw err;
       } finally {
         size.disabled=false;
         plus.disabled=false;
@@ -199,9 +181,8 @@
     if (!Array.isArray(metadata.cells)) {
       state.rows.replaceChildren();state.rowEls=[];state.pageStart=-1;
       const hint=document.createElement('div');hint.className='cvh-global-empty';
-      hint.textContent='Unknown entry metadata · use native array editor';
+      hint.textContent='Unknown entry metadata';
       state.rows.appendChild(hint);
-      state.advanced.open=true;
     } else {
       const cells=metadata.cells;
       if (!cells.length) {
@@ -238,9 +219,7 @@
             del.addEventListener('click', (event) => {
               event?.stopPropagation?.();
               state.error.hidden=true;
-              void state.enqueue('delete entry', () => deleteEntry(state,i)).then((ok) => {
-                if (!ok && !state.error.hidden) state.advanced.open=true;
-              });
+              void state.enqueue('delete entry', () => deleteEntry(state,i));
             });
             row.appendChild(del);
             frag.appendChild(row);built.push({index:i,row,props,del,
@@ -270,15 +249,13 @@
             if (refreshBaselines && !state.busy) {
               r.snapshots[j] = cloneDump(cells[i][j].value);
             }
+            // Skip unchanged field dumps during periodic Inspector scans.
+            if (prop.dump && JSON.stringify(prop.dump) === JSON.stringify(cells[i][j])) continue;
             try {prop.render(cloneDump(cells[i][j]));}
             catch(e){ lastError='field render: '+String(e); }
           }
         });
       }
-    }
-    const focusedNative=deepFocusedElement(document);
-    if (!containsComposedElement(state.native, focusedNative) && !state.busy) {
-      try {state.native.render(cloneDump(metadata.entries));}catch(e){ lastError='array render: '+String(e); }
     }
     updateDuplicateWarning(state);
     recognized++;

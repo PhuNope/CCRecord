@@ -138,11 +138,11 @@
   function prepareNewEntry(metadata, index) {
     const entries = metadata.entries;
     const template = entries.elementTypeData || entries.value[entries.value.length - 1];
-    if (!isObject(template)) throw new Error('No elementTypeData; expand Native array editor to add entries');
+    if (!isObject(template)) throw new Error('No elementTypeData; cannot add entries');
     const copy = cloneDump(template);
     const fields = getFields(copy);
     if (!fields || !isObject(fields.key) || !isObject(fields.value)) {
-      throw new Error('Entry dump has unknown shape; use Native array editor');
+      throw new Error('Entry dump has unknown shape');
     }
     const key = fields.key;
     const used = new Set(entries.value.map((e) => getFields(e)?.key?.value));

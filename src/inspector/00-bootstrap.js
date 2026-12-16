@@ -82,9 +82,6 @@
 
     .cvh-global-cell > ui-prop { display:block; min-width:0; width:100%; margin:0!important; }
     .cvh-global-empty { padding:10px 4px; font-size:11px; opacity:.65; text-align:center; }
-    .cvh-global-advanced { margin-top:6px; }
-    .cvh-global-advanced summary { cursor:pointer; font-size:10px; opacity:.58; user-select:none; }
-    .cvh-global-advanced > ui-prop { display:block; width:100%; margin-top:4px; }
     .cvh-global-error { display:none!important; }
     .cvh-global-record[data-cvh-collapsed] .cvh-global-body { display:none; }
     .cvh-global-record[data-cvh-collapsed] .cvh-global-caret { transform:rotate(-90deg); }
