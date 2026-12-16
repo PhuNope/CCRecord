@@ -11,6 +11,7 @@
 
   const RECOGNIZE = /^CVHRecord_(?!Entry_)[A-Za-z][A-Za-z0-9_]*$/;
   const ENTRY_CLASS = /^CVHRecordEntry_[A-Za-z][A-Za-z0-9_]*$/;
+  const PAGE_SIZE = 10;
   const STYLE = `
     .cvh-global-record { display:block; box-sizing:border-box; margin:3px 0 6px;
       border:1px solid var(--color-normal-border, #42454a); border-radius:5px;
@@ -42,6 +43,17 @@
     .cvh-global-gridhead { padding:0 2px 4px; font-size:9px; font-weight:600;
       letter-spacing:.06em; opacity:.55; }
     .cvh-global-rows { display:flex; flex-direction:column; gap:3px; }
+    .cvh-global-pagination { display:flex; gap:6px; align-items:center; justify-content:center;
+      margin-top:7px; font-size:11px; }
+    .cvh-global-pagination[hidden] { display:none!important; }
+    .cvh-global-page-input { width:38px; height:20px; box-sizing:border-box; text-align:center;
+      padding:0 2px; border-radius:3px; border:1px solid var(--color-normal-border,#53575f);
+      background:rgba(0,0,0,.24); color:inherit; font:inherit; }
+    .cvh-global-page-input:focus { border-color:var(--color-focus-fill,#5b96cc); }
+    .cvh-global-page-button { padding:2px 7px; border:1px solid var(--color-normal-border,#53575f);
+      border-radius:3px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+    .cvh-global-page-button:hover:not(:disabled) { background:rgba(160,179,206,.16); }
+    .cvh-global-page-button:disabled { opacity:.35; cursor:default; }
     .cvh-global-row { align-items:center; padding:2px; min-height:22px; border-radius:3px;
       background:rgba(151,166,187,.055); box-sizing:border-box; }
     .cvh-global-row:nth-child(even) { background:rgba(151,166,187,.035); }

@@ -230,7 +230,7 @@
       const current = extract(owner);
       const columnIndex = column === 'key' ? 0 : 1;
       const originalCell = current?.cells?.[index]?.[columnIndex];
-      const row = state.rowEls[index];
+      const row = state.rowEls.find((entry) => entry.index === index);
       if (!originalCell || !row || !Array.isArray(row.snapshots)) {
         throw new Error('Record entry changed; reselect the node before editing');
       }
@@ -291,7 +291,7 @@
       // values with a stale copy of the entire ItemStats object.
       let committed = cloneDump(nativeCell.value);
       for (const {change} of prepared) committed = patchValueAtSegments(committed, change.segments, change.value);
-      if (active.get(state.el) === state && state.rowEls[index] === row && sceneSelectionUnchanged(route)) {
+      if (active.get(state.el) === state && state.rowEls.includes(row) && sceneSelectionUnchanged(route)) {
         const latestOwner = state.el.dump;
         const latest = extract(latestOwner);
         const cell = latest?.cells?.[index]?.[columnIndex];

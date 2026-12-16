@@ -114,10 +114,11 @@
       }
     }
     for (const [index, entry] of state.rowEls.entries()) {
-      const isDuplicate = result.indices.has(index);
+      const actualIndex = entry.index;
+      const isDuplicate = result.indices.has(actualIndex);
       if (isDuplicate) {
         if (!entry.row.hasAttribute('data-cvh-duplicate')) entry.row.setAttribute('data-cvh-duplicate', '');
-        const rowTitle = 'Duplicate key: ' + keyCaption(getFields(state.metadata.entries.value[index]).key);
+        const rowTitle = 'Duplicate key: ' + keyCaption(getFields(state.metadata.entries.value[actualIndex]).key);
         if (entry.row.title !== rowTitle) entry.row.title = rowTitle;
       } else {
         if (entry.row.hasAttribute('data-cvh-duplicate')) entry.row.removeAttribute('data-cvh-duplicate');

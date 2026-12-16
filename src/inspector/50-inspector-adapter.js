@@ -135,8 +135,8 @@
         if (active.get(state.el) !== state) continue;
         // change-dump can be deferred by nested custom @ccclass controls.
         // Flush a modified dump explicitly if the blur handler did not emit it.
-        for (let i = 0; i < state.rowEls.length; i++) {
-          const row = state.rowEls[i];
+        for (const row of state.rowEls) {
+          const i = row.index;
           for (let c = 0; c < 2; c++) {
             const prop = row.props[c];
             if (!prop?.dump || !Array.isArray(row.snapshots)) continue;

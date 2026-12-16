@@ -11,6 +11,7 @@
 
   const RECOGNIZE = /^CVHRecord_(?!Entry_)[A-Za-z][A-Za-z0-9_]*$/;
   const ENTRY_CLASS = /^CVHRecordEntry_[A-Za-z][A-Za-z0-9_]*$/;
+  const PAGE_SIZE = 10;
   const STYLE = `
     .cvh-global-record { display:block; box-sizing:border-box; margin:3px 0 6px;
       border:1px solid var(--color-normal-border, #42454a); border-radius:5px;
@@ -42,6 +43,17 @@
     .cvh-global-gridhead { padding:0 2px 4px; font-size:9px; font-weight:600;
       letter-spacing:.06em; opacity:.55; }
     .cvh-global-rows { display:flex; flex-direction:column; gap:3px; }
+    .cvh-global-pagination { display:flex; gap:6px; align-items:center; justify-content:center;
+      margin-top:7px; font-size:11px; }
+    .cvh-global-pagination[hidden] { display:none!important; }
+    .cvh-global-page-input { width:38px; height:20px; box-sizing:border-box; text-align:center;
+      padding:0 2px; border-radius:3px; border:1px solid var(--color-normal-border,#53575f);
+      background:rgba(0,0,0,.24); color:inherit; font:inherit; }
+    .cvh-global-page-input:focus { border-color:var(--color-focus-fill,#5b96cc); }
+    .cvh-global-page-button { padding:2px 7px; border:1px solid var(--color-normal-border,#53575f);
+      border-radius:3px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+    .cvh-global-page-button:hover:not(:disabled) { background:rgba(160,179,206,.16); }
+    .cvh-global-page-button:disabled { opacity:.35; cursor:default; }
     .cvh-global-row { align-items:center; padding:2px; min-height:22px; border-radius:3px;
       background:rgba(151,166,187,.055); box-sizing:border-box; }
     .cvh-global-row:nth-child(even) { background:rgba(151,166,187,.035); }
@@ -561,7 +573,7 @@
       const current = extract(owner);
       const columnIndex = column === 'key' ? 0 : 1;
       const originalCell = current?.cells?.[index]?.[columnIndex];
-      const row = state.rowEls[index];
+      const row = state.rowEls.find((entry) => entry.index === index);
       if (!originalCell || !row || !Array.isArray(row.snapshots)) {
         throw new Error('Record entry changed; reselect the node before editing');
       }
@@ -622,7 +634,7 @@
       // values with a stale copy of the entire ItemStats object.
       let committed = cloneDump(nativeCell.value);
       for (const {change} of prepared) committed = patchValueAtSegments(committed, change.segments, change.value);
-      if (active.get(state.el) === state && state.rowEls[index] === row && sceneSelectionUnchanged(route)) {
+      if (active.get(state.el) === state && state.rowEls.includes(row) && sceneSelectionUnchanged(route)) {
         const latestOwner = state.el.dump;
         const latest = extract(latestOwner);
         const cell = latest?.cells?.[index]?.[columnIndex];
@@ -847,10 +859,11 @@
       }
     }
     for (const [index, entry] of state.rowEls.entries()) {
-      const isDuplicate = result.indices.has(index);
+      const actualIndex = entry.index;
+      const isDuplicate = result.indices.has(actualIndex);
       if (isDuplicate) {
         if (!entry.row.hasAttribute('data-cvh-duplicate')) entry.row.setAttribute('data-cvh-duplicate', '');
-        const rowTitle = 'Duplicate key: ' + keyCaption(getFields(state.metadata.entries.value[index]).key);
+        const rowTitle = 'Duplicate key: ' + keyCaption(getFields(state.metadata.entries.value[actualIndex]).key);
         if (entry.row.title !== rowTitle) entry.row.title = rowTitle;
       } else {
         if (entry.row.hasAttribute('data-cvh-duplicate')) entry.row.removeAttribute('data-cvh-duplicate');
@@ -1029,6 +1042,17 @@
     for (const c of ['KEY', 'VALUE', '']) {const span=doc.createElement('span');span.textContent=c;cols.appendChild(span);}
     body.appendChild(cols);
     const rows = doc.createElement('div'); rows.className = 'cvh-global-rows'; body.appendChild(rows);
+    const pager = doc.createElement('div'); pager.className='cvh-global-pagination'; pager.hidden=true;
+    const prevPage = doc.createElement('button'); prevPage.className='cvh-global-page-button';
+    prevPage.type='button'; prevPage.textContent='Prev'; prevPage.title='Previous page';
+    const pageInput = doc.createElement('input'); pageInput.className='cvh-global-page-input';
+    pageInput.setAttribute('type','number'); pageInput.setAttribute('min','1');
+    pageInput.setAttribute('step','1'); pageInput.setAttribute('aria-label','Go to page');
+    const pageTotal = doc.createElement('span'); pageTotal.className='cvh-global-page-total';
+    const nextPage = doc.createElement('button'); nextPage.className='cvh-global-page-button';
+    nextPage.type='button'; nextPage.textContent='Next'; nextPage.title='Next page';
+    pager.appendChild(prevPage); pager.appendChild(pageInput);
+    pager.appendChild(pageTotal); pager.appendChild(nextPage); body.appendChild(pager);
     const advanced = doc.createElement('details'); advanced.className = 'cvh-global-advanced';
     const summary=doc.createElement('summary'); summary.textContent='Native array editor · fallback / reorder';
     advanced.appendChild(summary);
@@ -1046,7 +1070,8 @@
     const priorDisplay=el.style.getPropertyValue('display');
     const priorPriority=el.style.getPropertyPriority('display');
     el.style.setProperty('display','none','important');
-    const record = { el,widget,name,size,rows,native,advanced,error,warning,warningText,metadata,busy:false,
+    const record = { el,widget,name,size,rows,pager,prevPage,nextPage,pageInput,pageTotal,page:0,pageStart:-1,
+      native,advanced,error,warning,warningText,metadata,busy:false,
       editQueue:Promise.resolve(), pendingEdits:0, failedEdits:0, persistenceUnverified:false, priorDisplay,priorPriority,rowEls:[],ownWrites:new Map(),duplicateCount:0,validationScheduled:false };
     // Scene IPC is asynchronous. Serialize quick Key/Value edits (including
     // + followed by input) so a second event never races the first set-property.
@@ -1064,6 +1089,31 @@
     };
     record.enqueue = enqueue;
     active.set(el,record);
+    const goToPage = (requested) => {
+      const count = record.metadata?.cells?.length ?? 0;
+      const pages = Math.max(1,Math.ceil(count / PAGE_SIZE));
+      const target = Number(requested);
+      if (!Number.isSafeInteger(target) || target < 1 || target > pages) {
+        pageInput.value = String(record.page + 1);
+        return;
+      }
+      if (target === record.page + 1) return;
+      // Commit a native input's change-on-blur before replacing its row.
+      const focused = deepFocusedElement(doc);
+      if (focused && containsComposedElement(rows,focused)) focused.blur?.();
+      void enqueue('page navigation', () => {
+        record.page = target - 1;
+        const latest = extract(record.el.dump);
+        if (latest) syncWidget(record.el,record.el.dump,latest);
+        return true;
+      });
+    };
+    prevPage.addEventListener('click',(ev)=>{ev.stopPropagation?.();goToPage(record.page);});
+    nextPage.addEventListener('click',(ev)=>{ev.stopPropagation?.();goToPage(record.page+2);});
+    pageInput.addEventListener('change',(ev)=>{ev.stopPropagation?.();goToPage(pageInput.value);});
+    pageInput.addEventListener('keydown',(ev)=>{
+      if (ev.key === 'Enter') { ev.stopPropagation?.(); goToPage(pageInput.value); pageInput.blur?.(); }
+    });
     // Native ui-prop controls emit change-dump; refresh the warning after the
     // current edit propagates to the Cocos dump (without altering the edit).
     // Catch ALL nested change-dump events, including internals emitted by
@@ -1086,7 +1136,10 @@
       try {
         await resizeRecord(record,n);
         const latest=extract(record.el.dump);
-        if (latest) syncWidget(record.el,record.el.dump,latest);
+        if (latest) {
+          if (n > 0 && n > (record.page + 1) * PAGE_SIZE) record.page = Math.ceil(n/PAGE_SIZE)-1;
+          syncWidget(record.el,record.el.dump,latest);
+        }
       } catch(err) {
         advanced.open=true;
         throw err;
@@ -1136,8 +1189,18 @@
     }
     const sizeFocused = state.size===document.activeElement;
     if (!sizeFocused && Array.isArray(metadata.entries.value)) state.size.value=String(metadata.entries.value.length);
+    const count = Array.isArray(metadata.cells) ? metadata.cells.length : 0;
+    const pageCount = Math.max(1,Math.ceil(count/PAGE_SIZE));
+    state.page = Math.min(Math.max(0,state.page),pageCount-1);
+    const pageStart = state.page * PAGE_SIZE;
+    state.pager.hidden = !Array.isArray(metadata.cells) || pageCount <= 1;
+    state.prevPage.disabled = state.page === 0;
+    state.nextPage.disabled = state.page >= pageCount-1;
+    state.pageInput.setAttribute('max',String(pageCount));
+    if (state.pageInput !== document.activeElement) state.pageInput.value = String(state.page+1);
+    state.pageTotal.textContent = '/ '+pageCount+' ('+count+' items)';
     if (!Array.isArray(metadata.cells)) {
-      state.rows.replaceChildren();state.rowEls=[];
+      state.rows.replaceChildren();state.rowEls=[];state.pageStart=-1;
       const hint=document.createElement('div');hint.className='cvh-global-empty';
       hint.textContent='Unknown entry metadata · use native array editor';
       state.rows.appendChild(hint);
@@ -1147,12 +1210,14 @@
       if (!cells.length) {
         if (state.rowEls.length || !state.rows.querySelector('.cvh-global-empty')) {
           const hint=document.createElement('div');hint.className='cvh-global-empty';
-          hint.textContent='No entries · change SIZE or press +';state.rows.replaceChildren(hint);state.rowEls=[];
+          hint.textContent='No entries · change SIZE or press +';state.rows.replaceChildren(hint);state.rowEls=[];state.pageStart=0;
         }
       } else {
-        if (state.rowEls.length!==cells.length || state.rowEls.some((r)=>!r.row.isConnected)) {
+        const visibleCells=cells.slice(pageStart,pageStart+PAGE_SIZE);
+        if (state.pageStart!==pageStart || state.rowEls.length!==visibleCells.length || state.rowEls.some((r)=>!r.row.isConnected)) {
           const built=[];const frag=document.createDocumentFragment();
-          for (let i=0;i<cells.length;i++) {
+          for (let offset=0;offset<visibleCells.length;offset++) {
+            const i=pageStart+offset;
             const row=document.createElement('div');row.className='cvh-global-row';const props=[];
             for (let c=0;c<2;c++) {
               const cell=document.createElement('div');cell.className='cvh-global-cell';
@@ -1181,13 +1246,14 @@
               });
             });
             row.appendChild(del);
-            frag.appendChild(row);built.push({row,props,del,
+            frag.appendChild(row);built.push({index:i,row,props,del,
               snapshots: cells[i].map((field) => cloneDump(field.value))});
           }
-          state.rows.replaceChildren(frag);state.rowEls=built;
+          state.rows.replaceChildren(frag);state.rowEls=built;state.pageStart=pageStart;
         }
         const focused=deepFocusedElement(document);
-        state.rowEls.forEach((r,i)=>{
+        state.rowEls.forEach((r)=>{
+          const i=r.index;
           for (let j=0;j<2;j++) {
             const prop = r.props[j];
             // Never reset a live ui-prop while it is focused, while an IPC
@@ -1358,8 +1424,8 @@
         if (active.get(state.el) !== state) continue;
         // change-dump can be deferred by nested custom @ccclass controls.
         // Flush a modified dump explicitly if the blur handler did not emit it.
-        for (let i = 0; i < state.rowEls.length; i++) {
-          const row = state.rowEls[i];
+        for (const row of state.rowEls) {
+          const i = row.index;
           for (let c = 0; c < 2; c++) {
             const prop = row.props[c];
             if (!prop?.dump || !Array.isArray(row.snapshots)) continue;
