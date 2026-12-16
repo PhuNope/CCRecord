@@ -49,7 +49,7 @@
     const nextPage = doc.createElement('button'); nextPage.className='cvh-global-page-button';
     nextPage.type='button'; nextPage.textContent='Next'; nextPage.title='Next page';
     pager.appendChild(prevPage); pager.appendChild(pageInput);
-    pager.appendChild(pageTotal); pager.appendChild(nextPage); body.appendChild(pager);
+    pager.appendChild(pageTotal); pager.appendChild(nextPage); body.insertBefore(pager,cols);
     const advanced = doc.createElement('details'); advanced.className = 'cvh-global-advanced';
     const summary=doc.createElement('summary'); summary.textContent='Native array editor · fallback / reorder';
     advanced.appendChild(summary);

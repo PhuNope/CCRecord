@@ -44,7 +44,7 @@
       letter-spacing:.06em; opacity:.55; }
     .cvh-global-rows { display:flex; flex-direction:column; gap:3px; }
     .cvh-global-pagination { display:flex; gap:6px; align-items:center; justify-content:center;
-      margin-top:7px; font-size:11px; }
+      margin-bottom:7px; font-size:11px; }
     .cvh-global-pagination[hidden] { display:none!important; }
     .cvh-global-page-input { width:38px; height:20px; box-sizing:border-box; text-align:center;
       padding:0 2px; border-radius:3px; border:1px solid var(--color-normal-border,#53575f);
@@ -1052,7 +1052,7 @@
     const nextPage = doc.createElement('button'); nextPage.className='cvh-global-page-button';
     nextPage.type='button'; nextPage.textContent='Next'; nextPage.title='Next page';
     pager.appendChild(prevPage); pager.appendChild(pageInput);
-    pager.appendChild(pageTotal); pager.appendChild(nextPage); body.appendChild(pager);
+    pager.appendChild(pageTotal); pager.appendChild(nextPage); body.insertBefore(pager,cols);
     const advanced = doc.createElement('details'); advanced.className = 'cvh-global-advanced';
     const summary=doc.createElement('summary'); summary.textContent='Native array editor · fallback / reorder';
     advanced.appendChild(summary);
