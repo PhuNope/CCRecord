@@ -53,6 +53,18 @@ try {
  assert.equal('createRecord' in require(path.join(tmp,'CCRecord.js')),false);
  assert.equal('CCRecordEnumId' in require(path.join(tmp,'CCRecord.js')),false);
  const name=CCRecord(ccmod.CCString,ccmod.CCString), text=name.default();
+ const stringEntry=ccmod.classes.get('CVHRecordEntry_String_String');
+ assert.deepEqual(stringEntry.properties.key,{});
+ assert.deepEqual(stringEntry.properties.value,{});
+ assert.equal(new stringEntry().key,'');
+ CCRecord(ccmod.CCString,ccmod.CCBoolean);
+ const boolEntry=ccmod.classes.get('CVHRecordEntry_String_Boolean');
+ assert.deepEqual(boolEntry.properties.value,{});
+ assert.equal(new boolEntry().value,false);
+ CCRecord(ccmod.CCInteger,ccmod.CCFloat);
+ const numericEntry=ccmod.classes.get('CVHRecordEntry_Integer_Float');
+ assert.strictEqual(numericEntry.properties.key.type,ccmod.CCInteger);
+ assert.strictEqual(numericEntry.properties.value.type,ccmod.CCFloat);
  text['sword']='Sword';text['bow']='Bow';assert.deepEqual(Object.keys(text),['sword','bow']);
  assert.notStrictEqual(name.default(),name.default(),'separate default stores');
  const nodeMetadata=CCRecord(ccmod.Node,ccmod.Node),nodes=nodeMetadata.default(),node=new ccmod.Node();

@@ -184,6 +184,13 @@ function stableTypeName(type: RecordTypeToken, enumId?: string): string {
 }
 
 
+// Cocos infers String and Boolean from scalar defaults. Explicit CCString /
+// CCBoolean attributes are redundant and can trigger Scene warnings.
+// Keep numeric tokens explicit (Integer vs Float), enums and class references.
+function entryPropertyOptions(type: RecordTypeToken): { type?: RecordTypeToken } {
+    return type === CCString || type === CCBoolean ? {} : { type };
+}
+
 function initialValue(type: RecordTypeToken): any {
     if (type === CCString) return '';
     if (type === CCInteger || type === CCFloat) return 0;
@@ -316,12 +323,12 @@ function createStoreClass<K extends RecordKey, V>(
 
     @ccclass('CVHRecordEntry_' + id)
     class Entry implements CCRecordEntry<K, V> {
-        @property({ type: keyType })
+        @property(entryPropertyOptions(keyType))
         // Plain @ccclass keys need an editable object; engine references such
         // as Node/Asset/Component must start null, just like value references.
         key: K = initialValue(keyType) as K;
 
-        @property({ type: valueType })
+        @property(entryPropertyOptions(valueType))
         value: V = initialValue(valueType) as V;
     }
 
