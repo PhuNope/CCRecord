@@ -1,0 +1,63 @@
+name: Publish CCRecord v0.2.9
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-v0.2.9.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ccrecord-publish-v029
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'PhuNope/CCRecord'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_COMMIT: ff4d2acb7ea432d815e3dcafa0f93981714661ab
+      ZIP_PATH: ../CCRecord-preview-0.2.9.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ff4d2acb7ea432d815e3dcafa0f93981714661ab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test and package the approved source
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          npm install -g --ignore-scripts --no-audit --no-fund typescript@5.8.3
+          npm test
+          npm run pack
+          python3 - <<'PY'
+          import hashlib, json, os, zipfile
+          with zipfile.ZipFile(os.environ['ZIP_PATH']) as z:
+              assert z.testzip() is None
+              names = z.namelist()
+              assert names[0] == 'package.json' and len(names) == 15
+              assert json.loads(z.read('package.json'))['version'] == '0.2.9'
+              digest = hashlib.sha256()
+              for name in sorted(names):
+                  digest.update(name.encode())
+                  digest.update(bytes([0]))
+                  digest.update(hashlib.sha256(z.read(name)).digest())
+              assert digest.hexdigest() == '1ad74059bba25704c0d6861336f3e16c7191b240ae2c85d4a519d46d24692e27'
+          PY
+      - name: Publish the approved release with ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: PhuNope/CCRecord
+        run: |
+          cat > /tmp/ccrecord-029-notes.md <<'NOTES'
+          ## Creator 3.8.8 compatibility
+          - Remove the `default` option that triggered the Scene decorator warning.
+          - Existing serialized CCRecord class IDs and entries are unchanged.
+          - For new fields, use the schema's `.create()` initializer when an empty store is needed. See the README for migration examples.
+
+          Import `CCRecord-preview-0.2.9.zip` in Creator's Extension Manager. Automated tests passed; verify your own scenes before saving them.
+          NOTES
+          gh release create v0.2.9 "$ZIP_PATH" --target "$RELEASE_COMMIT" --title 'CCRecord v0.2.9' --notes-file /tmp/ccrecord-029-notes.md --latest
+          test "$(gh api repos/PhuNope/CCRecord/git/ref/tags/v0.2.9 --jq .object.sha)" = "$RELEASE_COMMIT"
+          gh api repos/PhuNope/CCRecord/releases/tags/v0.2.9 --jq 'select(.draft == false and any(.assets[]; .name == "CCRecord-preview-0.2.9.zip" and .state == "uploaded")) | .html_url' | grep -F 'https://github.com/PhuNope/CCRecord/releases/tag/v0.2.9'
