@@ -10,15 +10,18 @@ export class ItemKey {
     @property(CCInteger) order = 0;
 }
 
+const targetsSchema = CCRecord<ItemKey, Node | null>(ItemKey, Node, { keyField: 'id' });
+const nodeStringRecordSchema = CCRecord<Node, string>(Node, CCString);
+
 @ccclass('CCRecordObjectKeyDemo')
 export class CCRecordObjectKeyDemo extends Component {
-    @property(CCRecord<ItemKey, Node | null>(ItemKey, Node, { keyField: 'id' }))
-    public targets!: ICCRecord<ItemKey, Node | null>;
+    @property(targetsSchema)
+    public targets: ICCRecord<ItemKey, Node | null> = targetsSchema.create();
 
     // Node is a reference key: identical Node references are equal.
     // TypeScript's built-in Record<Node, string> is invalid; use ICCRecord.
-    @property(CCRecord<Node, string>(Node, CCString))
-    public nodeStringRecord!: ICCRecord<Node, string>;
+    @property(nodeStringRecordSchema)
+    public nodeStringRecord: ICCRecord<Node, string> = nodeStringRecordSchema.create();
 
     public findById(id: string): Node | null {
         // This separate instance still matches the serialized key by id.

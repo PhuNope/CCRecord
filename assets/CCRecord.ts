@@ -1,5 +1,5 @@
 /**
- * CCRecord v0.2.8 — experimental typed key/value CCClass factory for Creator 3.8.
+ * CCRecord v0.2.9 — experimental typed key/value CCClass factory for Creator 3.8.
  *
  * This is intentionally a SERIALIZABLE WRAPPER, not a plain JS Record.
  * It stores entries as a CCClass array, so scene/prefab serialization can
@@ -213,25 +213,19 @@ function initialValue(type: RecordTypeToken): any {
     return null;
 }
 
+/** Primitive-key Stores support indexed access in addition to the Store API. */
+export type CCRecordValue<K extends RecordKey, V> = ICCRecord<K, V> &
+    ([K] extends [PrimitiveRecordKey] ? Record<Extract<K, PrimitiveRecordKey>, V> : unknown);
+
 /**
- * One public factory for `@property(CCRecord(KeyType, ValueType, options?))`.
- *
- * In Creator 3.8.8, a `default` factory on a property-options object
- * initializes a new serialized wrapper instance for each owning CCClass.
- * Use TypeScript `Record<K,V>` for primitive keys, or `ICCRecord<K,V>`
- * for object keys. Runtime data remains a Store Proxy
- * whose `entries` are serializable @ccclass objects.
- *
- * IMPORTANT: Do not combine an omitted initializer with
- * `useDefineForClassFields: true`: emitted JS field definitions may overwrite
- * the CCClass-created default with `undefined`.
- *
- * Serialized class names are generated from key and value types.
- * Keep their @ccclass names (or Enum IDs) stable after saving data.
+ * Define the serialized schema once. Use it in @property and explicitly
+ * initialize each field with schema.create(). An initializer is required by
+ * Creator 3.8; putting a default on the decorator options produces warning 3653.
+ * The generated class names are unchanged when migrating existing scenes.
  */
 export interface CCRecordPropertyOptions<K extends RecordKey, V> {
-    type: CCRecordConstructor<K, V>;
-    default: () => ICCRecord<K, V>;
+    readonly type: CCRecordConstructor<K, V>;
+    create(): CCRecordValue<K, V>;
 }
 
 export function CCRecord<K extends RecordKey, V>(
@@ -241,9 +235,13 @@ export function CCRecord<K extends RecordKey, V>(
 ): CCRecordPropertyOptions<K, V> {
     if (arguments.length > 3) throw new Error('[CCRecord] Expected at most three arguments.');
     const RecordClass = createStoreClass<K, V>(keyType, valueType, options);
-    // `constructor === Object` lets Cocos property() treat this as full options.
-    // Every owner gets a distinct Store instance; no shared entries array.
-    return { type: RecordClass, default: () => new RecordClass() };
+    // Keep the public initializer out of Cocos's enumerable decorator metadata.
+    // The initializer makes a fresh instance of the same serialized class.
+    const schema = { type: RecordClass } as CCRecordPropertyOptions<K, V>;
+    Object.defineProperty(schema, 'create', {
+        value: () => new RecordClass() as CCRecordValue<K, V>,
+    });
+    return schema;
 }
 
 /** Internal generated CCClass; consumers only call CCRecord(...). */

@@ -16,10 +16,12 @@ Enum(BoneSlot);
 
 
 // Plain serializable CCClass; not a Component!
+const bonesSchema = CCRecord<BoneSlot, Node | null>(BoneSlot, Node, { enumId: 'BoneSlot' });
+
 @ccclass('CharacterBoneConfig')
 export class CharacterBoneConfig {
-    @property(CCRecord<BoneSlot, Node | null>(BoneSlot, Node, { enumId: 'BoneSlot' }))
-    public bones!: Record<BoneSlot, Node | null>;
+    @property(bonesSchema)
+    public bones: Record<BoneSlot, Node | null> = bonesSchema.create();
 
     public getBone(slot: BoneSlot): Node | null {
         return this.bones[slot] ?? null;

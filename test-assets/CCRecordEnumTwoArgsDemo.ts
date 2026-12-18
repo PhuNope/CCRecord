@@ -8,17 +8,19 @@ Enum(TwoArgSlot);
 
 
 
+const firstSchema = CCRecord<TwoArgSlot, Node | null>(TwoArgSlot, Node, { enumId: 'TwoArgSlot' });
+
 @ccclass('CCRecordEnumTwoArgsDemo')
 export class CCRecordEnumTwoArgsDemo extends Component {
-    @property(CCRecord<TwoArgSlot, Node | null>(TwoArgSlot, Node, { enumId: 'TwoArgSlot' }))
-    public first!: Record<TwoArgSlot, Node | null>;
+    @property(firstSchema)
+    public first: Record<TwoArgSlot, Node | null> = firstSchema.create();
 
-    @property(CCRecord<TwoArgSlot, Node | null>(TwoArgSlot, Node, { enumId: 'TwoArgSlot' }))
-    public second!: Record<TwoArgSlot, Node | null>;
+    @property(firstSchema)
+    public second: Record<TwoArgSlot, Node | null> = firstSchema.create();
 
     // All fields share the same generated serialized type, not the same instance.
-    @property(CCRecord<TwoArgSlot, Node | null>(TwoArgSlot, Node, { enumId: 'TwoArgSlot' }))
-    public third!: Record<TwoArgSlot, Node | null>;
+    @property(firstSchema)
+    public third: Record<TwoArgSlot, Node | null> = firstSchema.create();
 
     @property(CCString)
     public shouldStay = 'KEEP_THIS';

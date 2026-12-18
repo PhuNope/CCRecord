@@ -1,10 +1,10 @@
-# CCRecord — Cocos Creator Inspector (Preview 0.2.8)
+# CCRecord — Cocos Creator Inspector (Preview 0.2.9)
 
 Typed, serializable Key/Value collections in the native Inspector. Cocos Creator **3.8.2+** is the target; real-editor compatibility still needs manual verification.
 
 ## One factory: `CCRecord`
 
-Every field is declared with `@property(CCRecord(KeyType, ValueType, options?))`. **Do not** construct a generated class yourself. The decorator metadata provides a separate serializable store for each component instance. The backing `entries` array is persisted as native CCClass data rather than a plain JavaScript object.
+Define a reusable schema with `CCRecord(KeyType, ValueType, options?)`. Pass it to `@property(schema)` and initialize each field with `schema.create()`. The initializer produces a separate Store per field and instance. The backing `entries` array is persisted as native CCClass data, not a plain JavaScript object.
 
 ### Primitive keys: TypeScript `Record<K, V>`
 
@@ -13,13 +13,16 @@ import { _decorator, Component, Node, CCString, CCInteger } from 'cc';
 import { CCRecord } from 'db://ccrecord/CCRecord';
 const { ccclass, property } = _decorator;
 
+const NodesRecord = CCRecord<string, Node | null>(CCString, Node);
+const LabelsRecord = CCRecord<number, string>(CCInteger, CCString);
+
 @ccclass('RecordExample')
 export class RecordExample extends Component {
-    @property(CCRecord<string, Node | null>(CCString, Node))
-    public nodes!: Record<string, Node | null>;
+    @property(NodesRecord)
+    public nodes: Record<string, Node | null> = NodesRecord.create();
 
-    @property(CCRecord<number, string>(CCInteger, CCString))
-    public labels!: Record<number, string>;
+    @property(LabelsRecord)
+    public labels: Record<number, string> = LabelsRecord.create();
 
     start(): void {
         this.nodes['player'] = this.node;
@@ -46,13 +49,16 @@ class ItemKey {
     @property(CCInteger) order = 0;
 }
 
+const TargetsRecord = CCRecord<ItemKey, Node | null>(ItemKey, Node, { keyField: 'id' });
+const PairsRecord = CCRecord<Node, Node>(Node, Node);
+
 @ccclass('ObjectKeyExample')
 export class ObjectKeyExample extends Component {
-    @property(CCRecord<ItemKey, Node | null>(ItemKey, Node, { keyField: 'id' }))
-    public targets!: ICCRecord<ItemKey, Node | null>;
+    @property(TargetsRecord)
+    public targets: ICCRecord<ItemKey, Node | null> = TargetsRecord.create();
 
-    @property(CCRecord<Node, Node>(Node, Node))
-    public nodePairs!: ICCRecord<Node, Node>;
+    @property(PairsRecord)
+    public nodePairs: ICCRecord<Node, Node> = PairsRecord.create();
 
     findById(id: string): Node | null {
         const key = new ItemKey(); key.id = id;
@@ -79,8 +85,11 @@ import { CCRecord } from 'db://ccrecord/CCRecord';
 enum Slot { A = 0, B = 1 }
 Enum(Slot);
 
-@property(CCRecord<Slot, Node | null>(Slot, Node, { enumId: 'SlotV1' }))
-public attachments!: Record<Slot, Node | null>;
+const AttachmentsRecord = CCRecord<Slot, Node | null>(Slot, Node, { enumId: 'SlotV1' });
+
+// Inside your @ccclass:
+@property(AttachmentsRecord)
+public attachments: Record<Slot, Node | null> = AttachmentsRecord.create();
 ```
 
 `enumId` is an optional **CCRecord option**, not a separate helper or class factory. Set it to a stable unique name when multiple numeric Enums use the same Value type; keep it unchanged after saving a Scene. Without it, one schema per Enum/value-category combination may use the generic `Enum` identity; distinct Enum shapes with the same Value type can collide. A numeric Enum's member-list fingerprint is deliberately **not** used for its serialized class ID.
@@ -89,12 +98,21 @@ public attachments!: Record<Slot, Node | null>;
 
 ## Install and examples
 
-1. In **Extension → Extension Manager**, import `CCRecord-preview-0.2.8.zip` directly. It has `package.json` at the root and no nested ZIP.
+1. In **Extension → Extension Manager**, import `CCRecord-preview-0.2.9.zip` directly. It has `package.json` at the root and no nested ZIP.
 2. Enable the extension. `db://ccrecord/CCRecord` is a read-only AssetDB mount supplied by the extension; no runtime scripts are copied into the project.
 3. Use **Extension → CCRecord → Import / Update Test Files...** to select optional demo scripts. Importer puts them in `db://assets/CCRecordTests`, includes local dependencies, backs up modified files, and refreshes AssetDB.
 4. Add a demo component to a Scene node, edit keys/values in Inspector, save and reopen the Scene/Prefab to validate serialization.
 
-The code examples deliberately declare fields without explicit initializers, relying on the CCClass decorator `default` factory. Use Cocos's legacy decorator/field initialization configuration (`useDefineForClassFields: false`): native class-field definitions which replace the default with `undefined` are not supported. Assigning a plain `{}` as default is **not** a substitute; it cannot serialize the Record's `entries` metadata. Runtime changes performed during a game do not automatically mark an editor Scene dirty.
+### Migrating existing fields from 0.2.8
+
+Creator 3.8.8 warns when `default` is provided in decorator options. Change
+`@property(CCRecord(...)) public tabs!: ...` by lifting the **same** factory call
+to a constant outside the class, using that constant for the decorator, and
+adding `= TabsRecord.create()` to the field. Do not use `{}`, which has no
+serialized Store metadata. Keep the property name, key and value types, `enumId`,
+and `keyField` unchanged. Generated class and entry IDs are unchanged by this
+upgrade. Update declarations and verify the original entries in a backed-up
+Scene/Prefab before saving. Runtime changes do not mark an editor Scene dirty.
 
 ## Editor integration
 

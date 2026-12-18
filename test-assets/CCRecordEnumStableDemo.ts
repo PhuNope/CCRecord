@@ -14,13 +14,15 @@ Enum(StableSlot);
 // enumId, not the enum's member list, determines the generated CCClass ID.
 
 
+const firstSchema = CCRecord<StableSlot, Node | null>(StableSlot, Node, { enumId: 'StableSlotV1' });
+
 @ccclass('CCRecordEnumStableDemo')
 export class CCRecordEnumStableDemo extends Component {
     // No third ID on each property; multiple fields use the same type metadata
     // but must have independent serialized Store instances.
-    @property(CCRecord<StableSlot, Node | null>(StableSlot, Node, { enumId: 'StableSlotV1' }))
-    public first!: Record<StableSlot, Node | null>;
+    @property(firstSchema)
+    public first: Record<StableSlot, Node | null> = firstSchema.create();
 
-    @property(CCRecord<StableSlot, Node | null>(StableSlot, Node, { enumId: 'StableSlotV1' }))
-    public second!: Record<StableSlot, Node | null>;
+    @property(firstSchema)
+    public second: Record<StableSlot, Node | null> = firstSchema.create();
 }

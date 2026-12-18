@@ -9,22 +9,27 @@ export enum NodeSlot {
     Weapon = 2,
 }
 Enum(NodeSlot);
+const aSchema = CCRecord<number, string>(CCInteger, CCString);
+const numberRecordSchema = CCRecord<string, number>(CCString, CCFloat);
+const nodeRecordSchema = CCRecord<string, Node | null>(CCString, Node);
+const enumNodeRecordSchema = CCRecord<NodeSlot, Node | null>(NodeSlot, Node, { enumId: 'NodeSlot' });
+
 @ccclass('CCRecordDemo')
 export class CCRecordDemo extends Component {
     // Regression sentinels: these must not change when editing enumNodeRecord.
     @property(CCString) public keepMe = 'KEEP_ME';
     @property(CCInteger) public keepCount = 12345;
-    @property(CCRecord<number, string>(CCInteger, CCString))
-    public a!: Record<number, string>;
+    @property(aSchema)
+    public a: Record<number, string> = aSchema.create();
 
-    @property(CCRecord<string, number>(CCString, CCFloat))
-    private numberRecord!: Record<string, number>;
+    @property(numberRecordSchema)
+    private numberRecord: Record<string, number> = numberRecordSchema.create();
 
-    @property(CCRecord<string, Node | null>(CCString, Node))
-    private nodeRecord!: Record<string, Node | null>;
+    @property(nodeRecordSchema)
+    private nodeRecord: Record<string, Node | null> = nodeRecordSchema.create();
 
-    @property(CCRecord<NodeSlot, Node | null>(NodeSlot, Node, { enumId: 'NodeSlot' }))
-    private enumNodeRecord!: Record<NodeSlot, Node | null>;
+    @property(enumNodeRecordSchema)
+    private enumNodeRecord: Record<NodeSlot, Node | null> = enumNodeRecordSchema.create();
 
     get enumNodes(): Record<NodeSlot, Node | null> {
         return this.enumNodeRecord;

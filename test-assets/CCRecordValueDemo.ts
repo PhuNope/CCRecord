@@ -14,16 +14,16 @@ export class ItemStats {
 }
 
 
+const itemsSchema = CCRecord<string, ItemStats>(CCString, ItemStats);
+
 @ccclass('CCRecordValueDemo')
 export class CCRecordValueDemo extends Component {
     @property(CCString) public title = 'Weapon configuration';
     @property(CCInteger) public version = 7;
 
-    // One-factory API: no initializer. CCRecord returns full property
-    // options with a per-instance default store factory.
-    // TypeScript project must use useDefineForClassFields: false.
-    @property(CCRecord<string, ItemStats>(CCString, ItemStats))
-    public items!: Record<string, ItemStats>;
+    // The schema is shared, but create() initializes an independent Store.
+    @property(itemsSchema)
+    public items: Record<string, ItemStats> = itemsSchema.create();
 
 
     @property(CCBoolean) public debugEnabled = true;

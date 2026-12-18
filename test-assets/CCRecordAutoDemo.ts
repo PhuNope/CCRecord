@@ -1,4 +1,4 @@
-/** CCRecord unified API examples: all fields use @property(CCRecord(...)). */
+/** Reuse a schema for the decorator and initialize each field with create(). */
 import { _decorator, Component, CCString, CCInteger, Enum, Node } from 'cc';
 import { CCRecord, ICCRecord } from 'db://ccrecord/CCRecord';
 import { ItemStats } from './CCRecordValueDemo';
@@ -9,32 +9,37 @@ export enum AttachmentSlot { Primary = 0, Secondary = 1 }
 Enum(AttachmentSlot);
 
 // Custom class NOT extending Component.
+const attachmentsSchema = CCRecord<AttachmentSlot, Node | null>(AttachmentSlot, Node, { enumId: 'AttachmentSlot' });
+
 @ccclass('CVHRecordAutoConfigV1')
 export class RecordAutoConfig {
-    @property(CCRecord<AttachmentSlot, Node | null>(AttachmentSlot, Node, { enumId: 'AttachmentSlot' }))
-    public attachments!: Record<AttachmentSlot, Node | null>;
+    @property(attachmentsSchema)
+    public attachments: Record<AttachmentSlot, Node | null> = attachmentsSchema.create();
 }
 
 
+const itemsSchema = CCRecord<string, ItemStats>(CCString, ItemStats);
+const labelsSchema = CCRecord<number, string>(CCInteger, CCString);
+const itemNodesSchema = CCRecord<ItemKey, Node | null>(ItemKey, Node, { keyField: 'id' });
+
 @ccclass('CCRecordAutoDemo')
 export class CCRecordAutoDemo extends Component {
-    // 1. Direct requested syntax. Initializes automatically if compiled
-    // with useDefineForClassFields:false (Cocos legacy-decorator pattern).
-    @property(CCRecord<string, ItemStats>(CCString, ItemStats))
-    public items!: Record<string, ItemStats>;
+    // 1. The declaration initializes the serialized store explicitly.
+    @property(itemsSchema)
+    public items: Record<string, ItemStats> = itemsSchema.create();
 
     // 2. Same schema, independent per-component storage, with no constructor to manage.
-    @property(CCRecord<string, ItemStats>(CCString, ItemStats))
-    public itemsExplicit!: Record<string, ItemStats>;
+    @property(itemsSchema)
+    public itemsExplicit: Record<string, ItemStats> = itemsSchema.create();
 
     // 3. Another primitive schema.
-    @property(CCRecord<number, string>(CCInteger, CCString))
-    public labels!: Record<number, string>;
+    @property(labelsSchema)
+    public labels: Record<number, string> = labelsSchema.create();
 
     // 4. Custom object key is not a TypeScript Record. Use ICCRecord methods
     // and an explicitly serialized stable field, not object identity.
-    @property(CCRecord<ItemKey, Node | null>(ItemKey, Node, { keyField: 'id' }))
-    public itemNodes!: ICCRecord<ItemKey, Node | null>;
+    @property(itemNodesSchema)
+    public itemNodes: ICCRecord<ItemKey, Node | null> = itemNodesSchema.create();
 
     // 5. Plain nested @ccclass (no Component inheritance necessary).
     @property({ type: RecordAutoConfig })

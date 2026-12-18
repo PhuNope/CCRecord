@@ -5,6 +5,8 @@ const { ccclass, property } = _decorator;
 
 // Every property gets an independent Record despite sharing a CCClass schema.
 
+const firstSchema = CCRecord<string, number>(CCString, CCInteger);
+
 @ccclass('CCRecordSameTypeDemo')
 export class CCRecordSameTypeDemo extends Component {
     @property(CCString)
@@ -13,17 +15,17 @@ export class CCRecordSameTypeDemo extends Component {
     @property(CCInteger)
     public keepNumber = 98765;
 
-    @property(CCRecord<string, number>(CCString, CCInteger))
-    public first!: Record<string, number>;
+    @property(firstSchema)
+    public first: Record<string, number> = firstSchema.create();
 
-    @property(CCRecord<string, number>(CCString, CCInteger))
-    public second!: Record<string, number>;
+    @property(firstSchema)
+    public second: Record<string, number> = firstSchema.create();
 
-    @property(CCRecord<string, number>(CCString, CCInteger))
-    public third!: Record<string, number>;
+    @property(firstSchema)
+    public third: Record<string, number> = firstSchema.create();
 
-    @property(CCRecord<string, number>(CCString, CCInteger))
-    public auto!: Record<string, number>;
+    @property(firstSchema)
+    public auto: Record<string, number> = firstSchema.create();
 
     onLoad(): void {
         console.log('[SameType] independent stores:',
