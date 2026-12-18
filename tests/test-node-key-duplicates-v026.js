@@ -34,8 +34,8 @@ assert.equal(next.value.value.value,'','appended Value must start at its default
 assert.equal(old.value.key.value,uuid,'original entry must remain unchanged');
 const copy=prepareNewEntry({entries:{value:[old],elementTypeData:entry({uuid},'template')}},1);
 assert.equal(copy.value.key.value,null);
-const row=()=>({row:{s:new Set(),title:'',hasAttribute(n){return this.s.has(n)},setAttribute(n){this.s.add(n)},removeAttribute(n){this.s.delete(n)}}});
-const rows=[row(),row()],warning={hidden:true,title:''},warningText={textContent:''};
+const row=(index)=>({index,row:{s:new Set(),title:'',hasAttribute(n){return this.s.has(n)},setAttribute(n){this.s.add(n)},removeAttribute(n){this.s.delete(n)}}});
+const rows=[row(0),row(1)],warning={hidden:true,title:''},warningText={textContent:''};
 const widget={s:new Set(),hasAttribute(n){return this.s.has(n)},setAttribute(n){this.s.add(n)},removeAttribute(n){this.s.delete(n)}};
 const state={metadata:{entries:{value:[entry({uuid}),entry({uuid})]}},rowEls:rows,warning,warningText,widget};
 updateDuplicateWarning(state);
@@ -48,4 +48,13 @@ updateDuplicateWarning(state);
 assert.equal(state.duplicateCount,0);
 assert.equal(warning.hidden,true);
 assert(rows.every(x=>!x.row.s.has('data-cvh-duplicate')));
+// A duplicate on another page must still mark the visible absolute index.
+state.metadata.entries.value=Array.from({length:12},(_,i)=>entry('unique-'+i));
+state.metadata.entries.value[0]=entry(uuid);
+state.metadata.entries.value[11]=entry(uuid);
+state.rowEls=[row(10),row(11)];
+updateDuplicateWarning(state);
+assert.equal(state.duplicateCount,1);
+assert(!state.rowEls[0].row.s.has('data-cvh-duplicate'));
+assert(state.rowEls[1].row.s.has('data-cvh-duplicate'));
 console.log('PASS v0.2.6: Node key references, UUID variants, duplicate warning, safe append');
