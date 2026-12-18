@@ -1,0 +1,44 @@
+name: Publish CCRecord v0.2.8
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-v0.2.8.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'PhuNope/CCRecord'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and test
+        run: |
+          npm install -g typescript@5.8.3
+          npm run build
+          npm test
+      - name: Package and verify
+        run: |
+          python3 scripts/pack.py
+          python3 - <<'PY'
+          import json, zipfile
+          with zipfile.ZipFile('../CCRecord-preview-0.2.8.zip') as z:
+              assert z.testzip() is None
+              assert z.namelist()[0] == 'package.json'
+              assert json.loads(z.read('package.json'))['version'] == '0.2.8'
+          PY
+      - name: Publish approved release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > /tmp/notes.md <<'EOF'
+          ## Changes
+          - Paginate Record entries (10 per page), with Prev/Next and direct page input above the rows.
+          - Remove the native array fallback editor and avoid rendering the entire backing array when the Inspector hook handles a Record.
+          - Skip unchanged field renders and preserve original entry indices for editing and deletion.
+          - Infer String and Boolean entry property types to avoid redundant primitive attribute warnings in Creator 3.8.
+          EOF
+          gh release create v0.2.8 ../CCRecord-preview-0.2.8.zip --target "$GITHUB_SHA" --title 'CCRecord v0.2.8' --notes-file /tmp/notes.md --latest

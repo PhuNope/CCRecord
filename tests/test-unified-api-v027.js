@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('fs'); const path=require('path'); const os=require('os'); const assert=require('assert/strict'); const cp=require('child_process');
-const ts=require('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript');
+const ts=require(process.env.NODE_PATH ? 'typescript' : path.join(cp.execFileSync('npm',['root','-g'],{encoding:'utf8'}).trim(),'typescript'));
 const root=path.resolve(__dirname,'..');const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'ccrecord-v027-'));
 try {
  const cc=path.join(tmp,'node_modules','cc');fs.mkdirSync(cc,{recursive:true});

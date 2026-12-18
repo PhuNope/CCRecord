@@ -1,5 +1,5 @@
 /**
- * CCRecord v0.2.7 — experimental typed key/value CCClass factory for Creator 3.8.
+ * CCRecord v0.2.8 — experimental typed key/value CCClass factory for Creator 3.8.
  *
  * This is intentionally a SERIALIZABLE WRAPPER, not a plain JS Record.
  * It stores entries as a CCClass array, so scene/prefab serialization can

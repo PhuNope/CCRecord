@@ -1,4 +1,4 @@
-# CCRecord — Cocos Creator Inspector (Preview 0.2.7)
+# CCRecord — Cocos Creator Inspector (Preview 0.2.8)
 
 Typed, serializable Key/Value collections in the native Inspector. Cocos Creator **3.8.2+** is the target; real-editor compatibility still needs manual verification.
 
@@ -89,7 +89,7 @@ public attachments!: Record<Slot, Node | null>;
 
 ## Install and examples
 
-1. In **Extension → Extension Manager**, import `CCRecord-preview-0.2.7.zip` directly. It has `package.json` at the root and no nested ZIP.
+1. In **Extension → Extension Manager**, import `CCRecord-preview-0.2.8.zip` directly. It has `package.json` at the root and no nested ZIP.
 2. Enable the extension. `db://ccrecord/CCRecord` is a read-only AssetDB mount supplied by the extension; no runtime scripts are copied into the project.
 3. Use **Extension → CCRecord → Import / Update Test Files...** to select optional demo scripts. Importer puts them in `db://assets/CCRecordTests`, includes local dependencies, backs up modified files, and refreshes AssetDB.
 4. Add a demo component to a Scene node, edit keys/values in Inspector, save and reopen the Scene/Prefab to validate serialization.
